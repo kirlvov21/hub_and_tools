@@ -1,0 +1,39 @@
+---
+description: Feature-Sliced Design (FSD) architecture, Atomic Design UI, and Expo stack rules
+alwaysApply: true
+---
+
+# Architecture & Stack (FSD + Expo New Architecture)
+
+## Core Stack
+- **Framework:** React Native on Expo with New Architecture enabled (Fabric, Turbo Modules, JSI).
+- **Navigation:** React Navigation (`@react-navigation/native`, native-stack) in `src/app/navigation/`.
+- **State:** Redux Toolkit (`@reduxjs/toolkit`, `react-redux`).
+- **Animations:** `react-native-reanimated` + `react-native-gesture-handler`.
+- **WebView:** `react-native-webview`.
+
+## FSD Layer Hierarchy (strict top-down imports only)
+1. `src/app/` (`@app/*`) — entry point, providers, store setup, navigation stack.
+2. `src/screens/` (`@screens/*`) — screen compositions.
+3. `src/widgets/` (`@widgets/*`) — self-contained composite UI blocks.
+4. `src/features/` (`@features/*`) — user actions and scenarios.
+5. `src/entities/` (`@entities/*`) — domain entities.
+6. `src/shared/` (`@shared/*`) — reusable UI, helpers, API clients, config, constants (`COLORS`), hooks.
+
+## Strict Rules
+- **No upward imports:** lower layers MUST NOT import from higher layers.
+- **No cross-slice imports:** slices on the same layer (`entities/A` -> `entities/B`) MUST NOT import each other directly; compose them in a higher layer.
+- **Strict Public API:** import from another slice ONLY via its root `index.ts`.
+- **Slice segments:** organize slices using `ui/`, `model/`, `api/`, `lib/`, `types/`, and root `index.ts`.
+- **Atomic Design in `src/shared/ui/`:** place components strictly in `atoms/`, `molecules/`, `organisms/`, or `templates/`.
+- **No dead code:** never leave commented-out code blocks or unused imports/files.
+
+```ts
+// ❌ BAD: bypassing Public API or importing upward
+import {userSlice} from '@entities/User/model/userSlice';
+import {store} from '@app/store';
+
+// ✅ GOOD: importing through Public API and top-down layers
+import {selectUser} from '@entities/User';
+import {useAppSelector} from '@shared/lib/redux';
+```

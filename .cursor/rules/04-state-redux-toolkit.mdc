@@ -1,0 +1,33 @@
+---
+description: Redux Toolkit state management conventions within FSD architecture
+globs: src/**/model/**/*.ts, src/app/store/**/*.ts, src/**/*.tsx
+alwaysApply: false
+---
+
+# Redux Toolkit in FSD
+
+## Store & Slice Placement
+- Root store configuration lives in `src/app/store/index.ts`.
+- Domain/feature slices live in their FSD slice's `model/` directory (e.g. `src/entities/<Entity>/model/<entity>Slice.ts`, `src/features/<Feature>/model/<feature>Slice.ts`) and are re-exported through the slice's root `index.ts`.
+- Register slice reducers in `src/app/store/index.ts`.
+
+## Typed Hooks (preserving FSD boundaries)
+- Always use `useAppDispatch` and `useAppSelector` from `@shared/lib/redux` instead of raw `useDispatch` / `useSelector`.
+- Never import `store`, `RootState`, or `AppDispatch` directly from `@app/store` inside lower FSD layers (`screens`, `widgets`, `features`, `entities`, `shared`).
+
+## Slice Conventions
+- Export reducer, actions, and typed selectors from each slice file and re-export the public surface via the slice `index.ts`.
+- Use `createSlice` + `PayloadAction<T>` for synchronous updates and `createAsyncThunk` for async flows.
+- Keep state serializable (no class instances, functions, or non-serializable values in Redux state).
+
+```ts
+// ✅ GOOD: using typed hooks from @shared/lib/redux and Public API selectors
+import {selectWalletBalance, topUpBalance} from '@entities/Wallet';
+
+import {useAppDispatch, useAppSelector} from '@shared/lib/redux';
+
+const dispatch = useAppDispatch();
+const balance = useAppSelector(selectWalletBalance);
+
+dispatch(topUpBalance(balance));
+```

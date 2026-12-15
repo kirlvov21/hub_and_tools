@@ -1,0 +1,63 @@
+---
+description: Code formatting, strict TypeScript conventions, and import sorting order
+alwaysApply: true
+---
+
+# Code Style, TypeScript & Import Order
+
+## Formatting (Prettier)
+- Single quotes (`singleQuote: true`), trailing commas everywhere (`trailingComma: 'all'`).
+- Omit parens on single arrow param (`arrowParens: 'avoid'`).
+- No spaces inside object braces (`bracketSpacing: false`), closing JSX bracket on same line (`bracketSameLine: true`).
+- Max line length: `120` characters.
+
+## Import Order (blank line between groups, specifiers sorted alphabetically)
+1. `react`
+2. `@react*`
+3. `expo` / `@expo*`
+4. Third-party packages
+5. `@app/*`
+6. `@screens/*`
+7. `@widgets/*`
+8. `@features/*`
+9. `@entities/*`
+10. `@shared/*`
+11. Relative imports (`./`, `../`)
+
+```ts
+import React from 'react';
+import {View} from 'react-native';
+
+import {useNavigation} from '@react-navigation/native';
+
+import {COLORS} from '@shared/constants/colors';
+import {useAppSelector} from '@shared/lib/redux';
+import {Text} from '@shared/ui/atoms/Text';
+
+import {useStyles} from './styles';
+```
+
+## TypeScript & Lint Discipline
+- `strict: true`; avoid `any` (use `unknown` and narrow types).
+- Never mutate function parameters (`no-param-reassign`), never use `var` (`no-var`).
+- Do not leave `console.log` in committed code (`no-console: warn`).
+- Prefer `type` for unions/navigation param lists and `interface` for component props and object models.
+- Ternaries must be single-level only (`a ? b : c`). Nested or chained ternaries are forbidden — use `if` / `else if`.
+
+```ts
+// ❌ BAD
+const tone = status === 'ok' ? 'success' : status === 'error' ? 'error' : 'neutral';
+
+// ✅ GOOD
+let tone: 'neutral' | 'success' | 'error' = 'neutral';
+if (status === 'ok') {
+  tone = 'success';
+} else if (status === 'error') {
+  tone = 'error';
+}
+```
+
+## Naming
+- Identifiers and object keys must work with dot access. Do not use keys that require brackets (`obj['1win']`).
+- Spell digits in names as words: `oneWin`, `logoOneWin`, not `1win` or `logo1win`.
+- User-facing copy and real URLs keep their original spelling (`name: '1WIN'`, `https://1win.com`).

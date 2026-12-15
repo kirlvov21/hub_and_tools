@@ -1,0 +1,98 @@
+---
+description: React Native UI component structure, Atomic Design imports, styles.ts/useStyles, static COLORS palette, and Reanimated 4
+globs: src/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# UI Components, Styles & Palette
+
+## Component Structure
+- Place every component in its own folder: `ComponentName/index.tsx` + `ComponentName/styles.ts`.
+- Use named exports and `React.FC<ComponentNameProps>` with an explicit `interface <Name>Props`.
+- Keep JSX clean; extract reusable logic into hooks under `lib/`.
+- Always satisfy `react-hooks/exhaustive-deps`.
+- With Reanimated 4 + React 19, read/write shared values using `.get()` and `.set(...)` instead of mutating `.value` directly (required by `react-hooks/immutability`).
+
+## Atomic Design (`src/shared/ui/`)
+Strict composition hierarchy — a layer may only import from lower layers:
+
+1. `atoms/` — primitive UI only (Text, Icon, Pressable wrappers). Must NOT import other atoms, molecules, or organisms.
+2. `molecules/` — compose atoms (and only atoms from `shared/ui`).
+3. `organisms/` — compose molecules and/or atoms.
+4. `templates/` — page-level layout shells.
+
+```ts
+// ❌ BAD: atom importing another atom
+// shared/ui/atoms/AnimatedCounter → import {Text} from '../Text'
+
+// ✅ GOOD: promote to molecule when another atom is needed
+// shared/ui/molecules/AnimatedCounter → import {Text} from '@shared/ui/atoms/Text'
+```
+
+If a component needs another atom → it is a **molecule**.  
+If it needs a molecule → it is an **organism**.
+
+## Styling (`styles.ts` + `useStyles`)
+- Do NOT use inline style objects in JSX (`style={{...}}`).
+- Define static styles via `StyleSheet.create(...)` in `styles.ts`.
+- Export `useStyles()` that spreads static styles and overrides dynamic keys with functions returning `{...styles.key, ...dynamic}`.
+- Resolve `COLORS` tokens in the **component** and pass them into those functions — do not branch on variants inside `styles.ts`.
+- `styles.ts` must not export color maps, theme objects, or other prop-ready constants. Keep only `StyleSheet` + `useStyles`.
+
+```ts
+// ❌ BAD: color/prop bags living in styles.ts
+export const BALANCE_CARD_COLORS = {
+  border: COLORS.strokes.default,
+  actionBg: 'rgba(255, 255, 255, 0.06)',
+};
+
+// ✅ GOOD: resolve COLORS in the component, pass into useStyles helpers
+style={styles.actionButton(COLORS.card.actionBorder, COLORS.card.actionBg)}
+```
+
+## Palette (`COLORS`)
+- Every color in components, styles, icons, and domain data comes from `COLORS` in `@shared/constants/colors`. Hex, `rgb`/`rgba`, and named colors (`'transparent'`, `'white'`, `'black'`) are allowed only in that file. Icon `fill` and `stroke` use the same tokens.
+- Before using a color, check `colors.ts`. If the token is missing, add it to `palette` and expose it on `COLORS`, then use the token.
+- Do not introduce a second palette or switch colors at runtime.
+
+```ts
+// ❌ BAD
+accentColor: '#3B9EFF';
+borderColor: 'transparent';
+
+// ✅ GOOD
+accentColor: COLORS.brands.oneWin.accent;
+borderColor: COLORS.common.transparent;
+```
+
+```ts
+// styles.ts
+import {StyleSheet} from 'react-native';
+
+const styles = StyleSheet.create({
+  wrapper: {
+    alignItems: 'center',
+    borderRadius: 12,
+    paddingHorizontal: 21,
+    paddingVertical: 17,
+  },
+  text: {
+    fontSize: 18,
+    fontWeight: '500',
+  },
+});
+
+export const useStyles = () => {
+  return {
+    ...styles,
+    wrapper: (backgroundColor: string) => ({
+      ...styles.wrapper,
+      backgroundColor,
+    }),
+    text: (color: string) => ({
+      ...styles.text,
+      color,
+    }),
+  };
+};
+```
